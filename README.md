@@ -1,33 +1,30 @@
 # context-futures
 
-`context-futures` is a small Java library for teams that want better `CompletableFuture` ergonomics without pulling in Reactor or RxJava. It focuses on the two pain points that keep surfacing in Java discussions: typed async fan-out/fan-in and request context propagation across thread hops.
+`context-futures` is a Java library for teams that want better `CompletableFuture` ergonomics and reliable context propagation without adopting a full reactive stack.
 
-## Why this exists
+It focuses on the gaps that show up repeatedly in production code:
 
-Recurring Reddit complaints show the same pattern:
+- typed async fan-in instead of `allOf(...).join()` boilerplate
+- "first successful result wins" orchestration
+- consistent deadline and cancellation behavior
+- propagation of request-scoped context across executor hops
 
-- `CompletableFuture` fan-in is awkward, especially around `allOf(...)`, varargs, and typed result collection.
-- "first useful result wins" flows are harder than they should be.
-- MDC and `ThreadLocal`-backed request context get lost when work moves onto pools.
+## Compatibility
 
-This repo packages those missing pieces into a narrow API:
-
-- `Futures.all(...)` for typed list aggregation
-- `Futures.allSettled(...)` for partial success/failure collection
-- `Futures.firstSuccess(...)` for "ignore failures until one succeeds"
-- `Deadline` for explicit timeout boundaries
-- `ContextSnapshot` and `ContextAwareExecutor` for request-context propagation
-- `MdcPropagator` for SLF4J MDC support
+| Concern | Status |
+| --- | --- |
+| Minimum Java version | 17 |
+| CI compatibility targets | 17, 21 |
+| Build tool | Maven 3.9+ |
+| Current development version | `0.2.0-SNAPSHOT` |
 
 ## Modules
 
-- `context-futures-core`: async combinators, deadlines, and generic context propagation primitives
-- `context-futures-slf4j`: SLF4J MDC integration built on top of the core module
-
-## Requirements
-
-- Java 17+
-- Maven 3.9+
+| Module | Purpose |
+| --- | --- |
+| `context-futures-core` | Typed `CompletableFuture` combinators, deadlines, and generic context propagation primitives |
+| `context-futures-slf4j` | SLF4J MDC bridge for applications that store request metadata in MDC |
+| `context-futures-micrometer` | Micrometer context-propagation bridge for applications using Micrometer thread-local accessors |
 
 ## Install
 
@@ -35,23 +32,37 @@ This repo packages those missing pieces into a narrow API:
 <dependency>
     <groupId>io.github.oleksandrkovalchuk</groupId>
     <artifactId>context-futures-core</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
 </dependency>
 ```
 
-For MDC support:
+Additional integrations are split into optional artifacts:
 
 ```xml
 <dependency>
     <groupId>io.github.oleksandrkovalchuk</groupId>
     <artifactId>context-futures-slf4j</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
+</dependency>
+
+<dependency>
+    <groupId>io.github.oleksandrkovalchuk</groupId>
+    <artifactId>context-futures-micrometer</artifactId>
+    <version>0.2.0-SNAPSHOT</version>
 </dependency>
 ```
 
+## Core APIs
+
+- `Futures.all(...)` collects typed results while preserving input order.
+- `Futures.allSettled(...)` returns `Outcome<T>` values for mixed success/failure flows.
+- `Futures.firstSuccess(...)` resolves on the first successful completion and cancels losers on a best-effort basis.
+- `Deadline` models explicit timeout boundaries instead of ad hoc timeout wiring.
+- `ContextSnapshot` and `ContextAwareExecutor` propagate caller context at task submission time.
+
 ## Usage
 
-### Typed fan-out with `all`
+### Typed fan-out
 
 ```java
 List<CompletableFuture<String>> calls = List.of(
@@ -121,9 +132,35 @@ Executor executor = ContextAwareExecutor.wrap(
 String requestId = CompletableFuture.supplyAsync(() -> MDC.get("requestId"), executor).join();
 ```
 
+### Propagate Micrometer context
+
+```java
+ContextRegistry registry = new ContextRegistry();
+registry.registerThreadLocalAccessor("requestId", requestId::get, requestId::set, requestId::remove);
+
+ContextSnapshotFactory factory = ContextSnapshotFactory.builder()
+        .contextRegistry(registry)
+        .build();
+
+Executor executor = ContextAwareExecutor.wrap(
+        Executors.newFixedThreadPool(4),
+        MicrometerPropagator.of(factory)
+);
+
+String current = CompletableFuture.supplyAsync(requestId::get, executor).join();
+```
+
+## Maintenance stance
+
+- The library is maintained on a best-effort basis through GitHub issues and pull requests.
+- New integrations should keep the core module dependency-light and Java 17 compatible.
+- Public behavior changes should ship with tests and README updates.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and [SECURITY.md](SECURITY.md) for vulnerability reporting.
+
 ## Design rules
 
-- Core stays free of logging dependencies.
+- Core stays free of logging and metrics dependencies.
 - Context is captured at task submission time, not when the executor wrapper is created.
 - Deadline expiry cancels unfinished work on a best-effort basis.
 - `firstSuccess(...)` prefers the first successful completion, not the first completion of any kind.
@@ -143,12 +180,12 @@ mvn -B -Dmaven.repo.local=/tmp/context-futures-m2 verify
 ## Roadmap
 
 - Java 21 structured-concurrency adapter
-- Additional integrations for Micrometer/context registries
+- Additional framework integrations that reuse the `ContextPropagator` model
 - Maven Central publishing automation
 
 ## References
 
-The project idea was selected after reviewing recurring Java pain points on Reddit:
+The project direction was selected after reviewing recurring Java pain points on Reddit:
 
 - https://www.reddit.com/r/java/comments/rsa40l
 - https://www.reddit.com/r/java/comments/1h1iol7

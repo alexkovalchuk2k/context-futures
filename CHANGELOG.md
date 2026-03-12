@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-SNAPSHOT
+
+- Added `context-futures-micrometer` with a `MicrometerPropagator` bridge for Micrometer context snapshots.
+- Expanded CI to validate Java 17 and Java 21.
+- Added support metadata and project automation with contributing guidance, security reporting, PR template, and Dependabot.
+- Added deeper coverage for context install/close ordering, deadline boundaries, and outcome invariants.
+
 ## 0.1.0-SNAPSHOT
 
 - Added `context-futures-core` with typed fan-in/fan-out helpers and deadline support.

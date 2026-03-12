@@ -6,12 +6,24 @@
 
     <groupId>io.github.oleksandrkovalchuk</groupId>
     <artifactId>context-futures-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>context-futures-parent</name>
     <description>Typed async combinators and context propagation for Java CompletableFuture workflows.</description>
-    <url>https://github.com/oleksandrkovalchuk/context-futures</url>
+    <url>https://github.com/alexkovalchuk2k/context-futures</url>
+
+    <scm>
+        <connection>scm:git:https://github.com/alexkovalchuk2k/context-futures.git</connection>
+        <developerConnection>scm:git:git@github.com:alexkovalchuk2k/context-futures.git</developerConnection>
+        <url>https://github.com/alexkovalchuk2k/context-futures</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/alexkovalchuk2k/context-futures/issues</url>
+    </issueManagement>
 
     <licenses>
         <license>
@@ -34,12 +46,14 @@
         <junit.version>5.12.0</junit.version>
         <slf4j.version>2.0.17</slf4j.version>
         <logback.version>1.5.18</logback.version>
+        <micrometer-context-propagation.version>1.2.1</micrometer-context-propagation.version>
         <jacoco.version>0.8.12</jacoco.version>
         <surefire.version>3.5.2</surefire.version>
     </properties>
 
     <modules>
         <module>context-futures-core</module>
+        <module>context-futures-micrometer</module>
         <module>context-futures-slf4j</module>
     </modules>
 
