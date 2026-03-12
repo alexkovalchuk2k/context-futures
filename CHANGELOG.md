@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Prepared the project for first Maven Central publication via the Sonatype Central Portal Maven plugin.
+- Switched published coordinates to the GitHub-backed namespace `io.github.alexkovalchuk2k`.
+- Added release-profile wiring for sources, javadocs, and GPG signatures.
+- Released the Micrometer integration and maintainer-hardening changes as the first public release candidate.
+
 ## 0.2.0-SNAPSHOT
 
 - Added `context-futures-micrometer` with a `MicrometerPropagator` bridge for Micrometer context snapshots.

@@ -16,7 +16,8 @@ It focuses on the gaps that show up repeatedly in production code:
 | Minimum Java version | 17 |
 | CI compatibility targets | 17, 21 |
 | Build tool | Maven 3.9+ |
-| Current development version | `0.2.0-SNAPSHOT` |
+| Current release version | `0.2.0` |
+| Maven Central namespace target | `io.github.alexkovalchuk2k` |
 
 ## Modules
 
@@ -30,9 +31,9 @@ It focuses on the gaps that show up repeatedly in production code:
 
 ```xml
 <dependency>
-    <groupId>io.github.oleksandrkovalchuk</groupId>
+    <groupId>io.github.alexkovalchuk2k</groupId>
     <artifactId>context-futures-core</artifactId>
-    <version>0.2.0-SNAPSHOT</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -40,15 +41,15 @@ Additional integrations are split into optional artifacts:
 
 ```xml
 <dependency>
-    <groupId>io.github.oleksandrkovalchuk</groupId>
+    <groupId>io.github.alexkovalchuk2k</groupId>
     <artifactId>context-futures-slf4j</artifactId>
-    <version>0.2.0-SNAPSHOT</version>
+    <version>0.2.0</version>
 </dependency>
 
 <dependency>
-    <groupId>io.github.oleksandrkovalchuk</groupId>
+    <groupId>io.github.alexkovalchuk2k</groupId>
     <artifactId>context-futures-micrometer</artifactId>
-    <version>0.2.0-SNAPSHOT</version>
+    <version>0.2.0</version>
 </dependency>
 ```
 
@@ -175,6 +176,27 @@ If your environment cannot write to `~/.m2`, use:
 
 ```bash
 mvn -B -Dmaven.repo.local=/tmp/context-futures-m2 verify
+```
+
+## Maven Central release
+
+This project is configured for the Sonatype Central Portal Maven flow.
+
+1. Log in to `https://central.sonatype.com` with the GitHub account `alexkovalchuk2k`.
+2. Confirm that the namespace `io.github.alexkovalchuk2k` is available in the Portal.
+3. Generate a Central user token and add it to `~/.m2/settings.xml` under server id `central`.
+4. Provide a signing key through GPG agent or the Maven GPG plugin environment variables:
+   `MAVEN_GPG_KEY`, `MAVEN_GPG_KEY_FINGERPRINT`, `MAVEN_GPG_PASSPHRASE`.
+5. Run:
+
+```bash
+mvn -Pcentral-release -DskipTests deploy
+```
+
+For automatic publish after validation, override the defaults:
+
+```bash
+mvn -Pcentral-release -DskipTests -Dcentral.auto.publish=true -Dcentral.wait.until=published deploy
 ```
 
 ## Roadmap
