@@ -1,8 +1,12 @@
 package io.github.oleksandrkovalchuk.contextfutures;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +42,38 @@ class ContextSnapshotTest {
         assertNull(REQUEST_ID.get());
     }
 
+    @Test
+    void installClosesScopesInReverseOrder() {
+        List<String> events = new ArrayList<>();
+        ContextSnapshot snapshot = ContextSnapshot.capture(
+                new RecordingPropagator("first", events),
+                new RecordingPropagator("second", events)
+        );
+
+        try (ContextScope ignored = snapshot.install()) {
+            assertEquals(List.of("install:first", "install:second"), events);
+        }
+
+        assertEquals(
+                List.of("install:first", "install:second", "close:second", "close:first"),
+                events
+        );
+    }
+
+    @Test
+    void installClosesAlreadyInstalledScopesWhenLaterInstallFails() {
+        List<String> events = new ArrayList<>();
+        ContextSnapshot snapshot = ContextSnapshot.capture(
+                new RecordingPropagator("first", events),
+                new FailingPropagator(events)
+        );
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, snapshot::install);
+
+        assertEquals("boom", exception.getMessage());
+        assertEquals(List.of("install:first", "install:second", "close:first"), events);
+    }
+
     private static final class ThreadLocalPropagator<T> implements ContextPropagator<T> {
 
         private final ThreadLocal<T> threadLocal;
@@ -66,6 +102,34 @@ class ContextSnapshotTest {
                     threadLocal.set(previous);
                 }
             };
+        }
+    }
+
+    private record RecordingPropagator(String name, List<String> events) implements ContextPropagator<String> {
+
+        @Override
+        public String capture() {
+            return name;
+        }
+
+        @Override
+        public ContextScope install(String capturedContext) {
+            events.add("install:" + capturedContext);
+            return () -> events.add("close:" + capturedContext);
+        }
+    }
+
+    private record FailingPropagator(List<String> events) implements ContextPropagator<String> {
+
+        @Override
+        public String capture() {
+            return "second";
+        }
+
+        @Override
+        public ContextScope install(String capturedContext) {
+            events.add("install:" + capturedContext);
+            throw new IllegalStateException("boom");
         }
     }
 }
